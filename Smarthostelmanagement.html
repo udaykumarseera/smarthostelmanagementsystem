@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horizon Hostels Resident Dashboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons -->
+    <script type="module" src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Enhanced Dark Theme Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 2px solid #334155;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Glass effect */
+        .glass-effect {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(51, 65, 85, 0.3);
+        }
+        
+        /* Custom animations */
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideDown {
+            0% { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-slide-down { animation: slideDown 0.4s ease-out; }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-bg': '#0f172a',
+                        'card-bg': '#1e293b',
+                        'secondary-bg': '#334155',
+                        'accent-blue': '#3b82f6',
+                        'text-light': '#f1f5f9',
+                        'text-muted': '#cbd5e1',
+                        'border-dark': '#334155',
+                        'success': '#10b981',
+                        'warning': '#f59e0b',
+                        'error': '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-bg text-text-light font-sans min-h-screen">
+
+    <!-- Mock Data -->
+    <script>
+        const MOCK_DATA = {
+            resident: {
+                id: 'R101',
+                name: 'Alex Johnson',
+                room: '305',
+                occupants: 2,
+                capacity: 4,
+                monthlyFee: 500,
+                dueDate: '25/10/2025',
+                billStatus: 'Pending',
+            },
+            rooms: [
+                { id: '101', status: 'Occupied', occupancy: 4, capacity: 4 },
+                { id: '102', status: 'Available', occupancy: 0, capacity: 4 },
+                { id: '201', status: 'Occupied', occupancy: 3, capacity: 4 },
+                { id: '305', status: 'Occupied', occupancy: 2, capacity: 4 },
+                { id: '306', status: 'Maintenance', occupancy: 0, capacity: 4 },
+                { id: '412', status: 'Occupied', occupancy: 1, capacity: 4 },
+                { id: '415', status: 'Available', occupancy: 0, capacity: 4 },
+                { id: '503', status: 'Occupied', occupancy: 4, capacity: 4 },
+                { id: '504', status: 'Occupied', occupancy: 4, capacity: 4 },
+                { id: '601', status: 'Maintenance', occupancy: 0, capacity: 4 },
+            ],
+            weeklyMenu: {
+                Monday: { breakfast: 'Oats, Fruit', lunch: 'Veggie Salad, Soup', dinner: 'Chicken Stir Fry, Roti, Salad' },
+                Tuesday: { breakfast: 'Pancakes, Syrup', lunch: 'Pasta Primavera', dinner: 'Beef Burritos, Salsa' },
+                Wednesday: { breakfast: 'Eggs, Toast', lunch: 'Fish & Chips', dinner: 'Lentil Curry, Rice, Naan' },
+                Thursday: { breakfast: 'Cereal, Milk', lunch: 'Sandwiches, Fruit', dinner: 'Pork Chops, Mashed Potatoes' },
+                Friday: { breakfast: 'Waffles, Berries', lunch: 'Pizza Day!', dinner: 'Burger & Fries, Coleslaw' },
+                Saturday: { breakfast: 'Big Breakfast', lunch: 'Leftovers Buffet', dinner: 'Roast Chicken, Veggies' },
+                Sunday: { breakfast: 'Brunch Special', lunch: 'Noodle Soup', dinner: 'Chicken Curry & Rice' },
+            },
+            maintenanceTickets: [
+                { id: 'TKT-001', type: 'Plumbing', status: 'New', submitted: '2025-10-14', description: 'Leaky faucet in shared bathroom.' },
+                { id: 'TKT-002', type: 'Electrical', status: 'In Progress', submitted: '2025-10-12', description: 'Faulty light switch in common area.' },
+                { id: 'TKT-003', type: 'General', status: 'Resolved', submitted: '2025-10-10', description: 'Broken chair in study room.' },
+            ],
+            events: [
+                { name: 'Study Group Session', date: 'Oct 17, 6:00 PM', location: 'Library Annex' },
+                { name: 'Sports Day Signup', date: 'Oct 19, 10:00 AM', location: 'Front Desk' },
+                { name: 'Movie Night (Dune)', date: 'Oct 21, 8:00 PM', location: 'Common Room' },
+            ],
+            notices: [
+                { text: 'Quiet Hours are strictly enforced from 10 PM to 7 AM.', date: 'Oct 15' },
+                { text: 'A mandatory Fire Drill will be conducted next Tuesday at 11 AM.', date: 'Oct 13' },
+            ]
+        };
+
+        let currentView = 'dashboard';
+        const views = {};
+        const modals = {};
+
+        function createIcon(name, classes = '') {
+            return `<i data-lucide="${name}" class="w-5 h-5 ${classes}"></i>`;
+        }
+
+        function setView(viewName) {
+            currentView = viewName;
+            Object.keys(views).forEach(key => views[key].classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-accent-blue/20', 'text-accent-blue');
+                link.classList.add('text-text-muted');
+                if (link.dataset.view === viewName) {
+                    link.classList.add('bg-accent-blue/20', 'text-accent-blue');
+                }
+            });
+
+            const mobileMenu = document.getElementById('mobile-menu');
+            if (mobileMenu.classList.contains('translate-x-0')) {
+                toggleMobileMenu();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.getElementById('mobile-overlay');
+            menu.classList.toggle('-translate-x-full');
+            menu.classList.toggle('translate-x-0');
+            overlay.classList.toggle('hidden');
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showSuccessModal(title, message) {
+            const modal = document.getElementById('success-modal');
+            document.getElementById('success-title').textContent = title;
+            document.getElementById('success-message').textContent = message;
+            showModal('success-modal');
+            setTimeout(() => hideModal('success-modal'), 3000);
+        }
+
+        function renderDashboard() {
+            const { resident, maintenanceTickets, weeklyMenu } = MOCK_DATA;
+            const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+            const nextMeal = weeklyMenu[today] ? weeklyMenu[today].dinner.split(',')[0] : 'Menu not set';
+            const pendingTickets = maintenanceTickets.filter(t => t.status !== 'Resolved').length;
+
+            document.getElementById('welcome-message').textContent = `Welcome back, ${resident.name.split(' ')[0]}!`;
+            document.getElementById('room-status').innerHTML = createIcon('Bed', 'text-accent-blue mr-2') + `Room ${resident.room}: ${resident.occupants}/${resident.capacity}`;
+            document.getElementById('active-tickets').innerHTML = createIcon('Wrench', 'text-accent-blue mr-2') + `${pendingTickets} Active`;
+            document.getElementById('next-meal').innerHTML = createIcon('Utensils', 'text-accent-blue mr-2') + `Dinner: ${nextMeal}`;
+            lucide.createIcons();
+        }
+
+        function renderRooms() {
+            const { resident, rooms } = MOCK_DATA;
+            document.getElementById('billing-fee').textContent = `$${resident.monthlyFee}`;
+            document.getElementById('billing-due-date').textContent = resident.dueDate;
+            const statusEl = document.getElementById('billing-status');
+            statusEl.textContent = resident.billStatus;
+            statusEl.className = `font-bold ${resident.billStatus === 'Pending' ? 'text-error' : 'text-success'}`;
+
+            const list = document.getElementById('rooms-list');
+            list.innerHTML = rooms.map(room => {
+                let statusClass = 'bg-success text-white';
+                let statusText = 'Available';
+                if (room.status === 'Occupied') {
+                    statusClass = room.occupancy === room.capacity ? 'bg-error text-white' : 'bg-warning text-white';
+                    statusText = room.occupancy === room.capacity ? 'Full' : 'Partial';
+                } else if (room.status === 'Maintenance') {
+                    statusClass = 'bg-secondary-bg text-text-light';
+                    statusText = 'Maintenance';
+                }
+                return `
+                    <div class="flex justify-between items-center p-4 border-b border-gray-700 hover:bg-gray-700">
+                        <div class="font-bold text-accent-blue">Room ${room.id}</div>
+                        <div class="flex items-center space-x-4">
+                            <span class="text-text-muted">${room.occupancy}/${room.capacity}</span>
+                            <span class="px-3 py-1 text-xs rounded-full ${statusClass}">${statusText}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMenu() {
+            const menu = MOCK_DATA.weeklyMenu;
+            const container = document.getElementById('weekly-menu-container');
+            container.innerHTML = Object.keys(menu).map(day => {
+                const meals = menu[day];
+                return `
+                    <div class="p-4 bg-gray-800 rounded-xl border border-gray-700 hover:bg-gray-700">
+                        <h3 class="text-xl font-bold text-accent-blue mb-3">${day}</h3>
+                        <div class="space-y-2 text-sm">
+                            <p><span class="font-semibold">Breakfast:</span> ${meals.breakfast}</p>
+                            <p><span class="font-semibold">Lunch:</span> ${meals.lunch}</p>
+                            <p><span class="font-semibold">Dinner:</span> ${meals.dinner}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMaintenance() {
+            const tickets = MOCK_DATA.maintenanceTickets;
+            const list = document.getElementById('active-tickets-list');
+            list.innerHTML = tickets.map(ticket => {
+                let statusClass = ticket.status === 'Resolved' ? 'bg-green-600' : 
+                                 ticket.status === 'New' ? 'bg-red-600' : 'bg-yellow-600';
+                return `
+                    <div class="p-4 border-b border-gray-700">
+                        <div class="font-bold text-accent-blue">${ticket.id} - ${ticket.type}</div>
+                        <p class="text-sm text-gray-400">${ticket.description}</p>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="px-3 py-1 text-xs rounded-full bg-opacity-20 ${statusClass} text-white">${ticket.status}</span>
+                            <span class="text-xs text-gray-500">${ticket.submitted}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderEvents() {
+            const { events, notices } = MOCK_DATA;
+            document.getElementById('events-list').innerHTML = events.map(event => `
+                <li class="p-3 bg-gray-800 rounded-lg border-l-4 border-accent-blue">
+                    ${createIcon('Calendar', 'text-accent-blue mr-3')}
+                    <div>
+                        <p class="font-semibold">${event.name}</p>
+                        <p class="text-sm text-gray-400">${event.date} - ${event.location}</p>
+                    </div>
+                </li>
+            `).join('');
+
+            document.getElementById('notice-board').innerHTML = notices.map(notice => `
+                <div class="p-4 bg-yellow-900/20 border-l-4 border-yellow-500 rounded">
+                    <p class="text-sm">${notice.text}</p>
+                    <p class="text-xs text-gray-400 mt-2">Posted: ${notice.date}</p>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Initialize everything
+        window.addEventListener('load', function() {
+            // Set up views
+            views.dashboard = document.getElementById('view-dashboard');
+            views.rooms = document.getElementById('view-rooms');
+            views.menu = document.getElementById('view-menu');
+            views.maintenance = document.getElementById('view-maintenance');
+            views.events = document.getElementById('view-events');
+
+            // Navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    setView(link.dataset.view);
+                });
+            });
+
+            // Render all views
+            renderDashboard();
+            renderRooms();
+            renderMenu();
+            renderMaintenance();
+            renderEvents();
+
+            // Set initial view
+            setView('dashboard');
+
+            // Mobile menu
+            document.getElementById('menu-button').addEventListener('click', toggleMobileMenu);
+            document.getElementById('close-menu-button').addEventListener('click', toggleMobileMenu);
+            document.getElementById('mobile-overlay').addEventListener('click', toggleMobileMenu);
+
+            // Modal handlers
+            document.getElementById('open-maintenance-modal')?.addEventListener('click', () => showModal('maintenance-modal'));
+            document.getElementById('close-maintenance-modal')?.addEventListener('click', () => hideModal('maintenance-modal'));
+            
+            document.getElementById('maintenance-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const type = document.getElementById('maintenance-type').value;
+                const description = document.getElementById('maintenance-description').value;
+                MOCK_DATA.maintenanceTickets.unshift({
+                    id: `TKT-${Date.now() % 1000}`,
+                    type, status: 'New', submitted: new Date().toISOString().split('T')[0], description
+                });
+                renderMaintenance();
+                showSuccessModal('Success!', 'Maintenance ticket submitted!');
+                hideModal('maintenance-modal');
+                e.target.reset();
+            });
+
+            lucide.createIcons();
+        });
+    </script>
+
+    <!-- Mobile Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden lg:hidden"></div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div id="mobile-menu" class="fixed inset-y-0 left-0 w-64 bg-gray-900 p-4 flex flex-col z-50 lg:static lg:translate-x-0 transform -translate-x-full lg:translate-x-0 transition-transform">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-2xl font-bold text-accent-blue">Horizon Hostels</h1>
+                <button id="close-menu-button" class="lg:hidden">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <nav class="flex-1">
+                <a href="#" data-view="dashboard" class="nav-link flex items-center p-3 rounded-lg text-gray-400 hover:bg-gray-800 mb-2 block">
+                    <i data-lucide="LayoutDashboard" class="w-5 h-5 mr-3"></i> Dashboard
+                </a>
+                <a href="#" data-view="rooms" class="nav-link flex items-center p-3 rounded-lg text-gray-400 hover:bg-gray-800 mb-2 block">
+                    <i data-lucide="Bed" class="w-5 h-5 mr-3"></i> Rooms & Billing
+                </a>
+                <a href="#" data-view="menu" class="nav-link flex items-center p-3 rounded-lg text-gray-400 hover:bg-gray-800 mb-2 block">
+                    <i data-lucide="Utensils" class="w-5 h-5 mr-3"></i> Weekly Menu
+                </a>
+                <a href="#" data-view="maintenance" class="nav-link flex items-center p-3 rounded-lg text-gray-400 hover:bg-gray-800 mb-2 block">
+                    <i data-lucide="Wrench" class="w-5 h-5 mr-3"></i> Maintenance
+                </a>
+                <a href="#" data-view="events" class="nav-link flex items-center p-3 rounded-lg text-gray-400 hover:bg-gray-800 mb-2 block">
+                    <i data-lucide="Calendar" class="w-5 h-5 mr-3"></i> Events
+                </a>
+            </nav>
+            <div class="mt-auto pt-4 border-t border-gray-700 text-sm">
+                <div class="text-gray-400">ID: R101</div>
+                <div class="font-medium">Alex J.</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 lg:ml-0 p-4 overflow-y-auto">
+            <!-- Mobile Header -->
+            <header class="lg:hidden flex justify-between mb-6">
+                <h2 class="text-2xl font-bold text-accent-blue">Dashboard</h2>
+                <button id="menu-button" class="p-2 rounded bg-gray-800">
+                    <i data-lucide="Menu" class="w-6 h-6"></i>
+                </button>
+            </header>
+
+            <!-- Dashboard View -->
+            <section id="view-dashboard">
+                <h2 id="welcome-message" class="text-3xl font-bold mb-8 text-white"></h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                        <div class="flex items-center text-gray-400 mb-3">
+                            <i data-lucide="Home" class="w-5 h-5 mr-2"></i> Room Status
+                        </div>
+                        <p id="room-status" class="text-2xl font-bold text-white"></p>
+                    </div>
+                    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                        <div class="flex items-center text-gray-400 mb-3">
+                            <i data-lucide="Wrench" class="w-5 h-5 mr-2"></i> Tickets
+                        </div>
+                        <p id="active-tickets" class="text-2xl font-bold text-white"></p>
+                    </div>
+                    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                        <div class="flex items-center text-gray-400 mb-3">
+                            <i data-lucide="Utensils" class="w-5 h-5 mr-2"></i> Next Meal
+                        </div>
+                        <p id="next-meal" class="text-2xl font-bold text-white"></p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="setView('maintenance')" class="bg-accent-blue text-white p-4 rounded-xl font-semibold flex items-center justify-center">
+                        <i data-lucide="Plus" class="w-5 h-5 mr-2"></i> New Ticket
+                    </button>
+                    <button onclick="setView('menu')" class="bg-gray-800 text-white p-4 rounded-xl border border-gray-700 flex items-center justify-center">
+                        <i data-lucide="Book" class="w-5 h-5 mr-2"></i> View Menu
+                    </button>
+                    <button onclick="showModal('payment-modal')" class="bg-green-600 text-white p-4 rounded-xl flex items-center justify-center">
+                        <i data-lucide="CreditCard" class="w-5 h-5 mr-2"></i> Pay Bill
+                    </button>
+                </div>
+            </section>
+
+            <!-- Rooms View -->
+            <section id="view-rooms" class="hidden">
+                <h2 class="text-3xl font-bold mb-6 text-white border-b border-gray-700 pb-3">Billing & Rooms</h2>
+                <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-6">
+                    <h3 class="text-xl font-bold mb-4 text-green-400">Billing</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div><span class="text-gray-400">Fee:</span> <span id="billing-fee" class="font-bold"></span></div>
+                        <div><span class="text-gray-400">Due:</span> <span id="billing-due-date" class="font-bold"></span></div>
+                        <div><span class="text-gray-400">Status:</span> <span id="billing-status"></span></div>
+                        <button onclick="showModal('payment-modal')" class="bg-green-600 text-white py-2 px-4 rounded">Pay Now</button>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-xl border border-gray-700">
+                    <h3 class="p-4 font-bold text-accent-blue border-b border-gray-700">Room Status</h3>
+                    <div id="rooms-list" class="divide-y divide-gray-700"></div>
+                </div>
+            </section>
+
+            <!-- Menu View -->
+            <section id="view-menu" class="hidden">
+                <h2 class="text-3xl font-bold mb-6 text-white border-b border-gray-700 pb-3">Weekly Menu</h2>
+                <div id="weekly-menu-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+
+            <!-- Maintenance View -->
+            <section id="view-maintenance" class="hidden">
+                <h2 class="text-3xl font-bold mb-6 text-white border-b border-gray-700 pb-3">Maintenance</h2>
+                <button id="open-maintenance-modal" class="bg-accent-blue text-white p-3 rounded-xl mb-6 flex items-center">
+                    <i data-lucide="Plus" class="w-5 h-5 mr-2"></i> New Request
+                </button>
+                <div class="bg-gray-800 rounded-xl border border-gray-700">
+                    <h3 class="p-4 font-bold text-accent-blue border-b border-gray-700">Tickets</h3>
+                    <div id="active-tickets-list"></div>
+                </div>
+            </section>
+
+            <!-- Events View -->
+            <section id="view-events" class="hidden">
+                <h2 class="text-3xl font-bold mb-6 text-white border-b border-gray-700 pb-3">Events & Notices</h2>
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold mb-4 text-accent-blue">Events</h3>
+                    <ul id="events-list" class="space-y-3"></ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-yellow-400">Notices</h3>
+                    <div id="notice-board" class="space-y-3"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="maintenance-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 p-6 rounded-xl w-full max-w-md border border-gray-700">
+            <div class="flex justify-between mb-4">
+                <h3 class="text-xl font-bold text-accent-blue">New Ticket</h3>
+                <button id="close-maintenance-modal" class="text-gray-400 hover:text-white">
+                    <i data-lucide="X" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="maintenance-form">
+                <select id="maintenance-type" class="w-full p-3 bg-gray-900 border border-gray-700 rounded mb-4 text-white">
+                    <option>Plumbing</option>
+                    <option>Electrical</option>
+                    <option>General</option>
+                </select>
+                <textarea id="maintenance-description" class="w-full p-3 bg-gray-900 border border-gray-700 rounded mb-4 text-white" rows="4" placeholder="Describe issue..."></textarea>
+                <button type="submit" class="w-full bg-accent-blue text-white p-3 rounded">Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="success-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 p-6 rounded-xl text-center border border-green-500">
+            <i data-lucide="CheckCircle" class="w-12 h-12 text-green-400 mx-auto mb-4"></i>
+            <h3 id="success-title" class="text-xl font-bold text-green-400 mb-2"></h3>
+            <p id="success-message" class="text-gray-300"></p>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-800 p-6 rounded-xl w-full max-w-md">
+            <h3 class="text-xl font-bold text-green-400 mb-4">Payment</h3>
+            <p class="text-white mb-4">$500 due</p>
+            <button class="w-full bg-green-600 text-white p-3 rounded">Pay Now</button>
+        </div>
+    </div>
+
+</body>
+</html>
